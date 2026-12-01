@@ -136,8 +136,7 @@ class IngredienteForm(forms.ModelForm):
         fields = [
             "autorIng", "nomeIng", "composicao", "origemDosDados", "qtdeDoIngrediente",
             "unidade", "densidade",
-            "dataCriacao", "numRef",
-            "dataCriacao", "numRef", "tipo_fibra",
+            "dataCriacao", "numRef", "tipo_fibra", "transgenico",
             "proteinas", "gordTotais", "acucaresTotais", "carboidratos", "fibras",
             "energiakcal", "energiaKJ", "calcio", "ferro", "magnesio", "fosforo",
             "potassio", "sodio", "zinco", "cobre", "manganes",
@@ -157,6 +156,7 @@ class IngredienteForm(forms.ModelForm):
             "densidade": "Densidade (g/mL)",
             "numRef": "Nº de referência",
             "tipo_fibra": "Tipo de fibra",
+            "transgenico": "Ingrediente transgênico",
         }
         help_texts = {
             "numRef": "Número do alimento na tabela de origem (ex.: TACO). Deixe 0 se não houver.",
