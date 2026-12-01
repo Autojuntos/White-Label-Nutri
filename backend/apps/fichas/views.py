@@ -319,14 +319,26 @@ def ficha_x(request, pk):
     ]
     linhas = rotulo.montar_linhas(valores, extras)
 
+    itens_receita = list(
+        Ficha_Ingrediente.objects.filter(ficha=ficha).select_related("ingrediente")
+    )
     itens = [
         {
             "nomeFantasia": item.nomeFantasia,
             "pesoLiquido": item.pesoLiquido,
             "composicao": item.ingrediente.composicao,
         }
-        for item in Ficha_Ingrediente.objects.filter(ficha=ficha).select_related("ingrediente")
+        for item in itens_receita
     ]
+
+    pesos_transgenicos = [
+        item.pesoLiquido
+        for item in itens_receita
+        if item.ingrediente.transgenico
+    ]
+    exibir_transgenico = rotulo.exibir_simbolo_transgenico(
+        pesos_transgenicos, ficha.pesoTotal
+    )
 
     # Confere se o que esta gravado corresponde ao calculo atual. Nao altera nada:
     # o rotulo continua mostrando os valores gravados (D-007), mas com aviso.
@@ -356,6 +368,7 @@ def ficha_x(request, pk):
             "numPorcoes": rotulo.num_porcoes_exibicao(ficha.pesoPorcao, ficha.pesoAnvisa),
             "ordemIngredientes": rotulo.ordenar_ingredientes(itens),
             "lupa_img": LUPAS_BASE64.get(combinacao) if combinacao else None,
+            "exibir_transgenico": exibir_transgenico,
             "conferencia": conferencia,
         },
     )
