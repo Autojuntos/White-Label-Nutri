@@ -47,6 +47,14 @@
         <div class="col-6 col-md-4">{% include "_campo.html" with campo=form.dataCriacao %}</div>
         <div class="col-6 col-md-4">{% include "_campo.html" with campo=form.numRef %}</div>
         <div class="col-12 col-md-4">{% include "_campo.html" with campo=form.tipo_fibra %}</div>
+        <div class="col-12 col-md-4 d-flex align-items-end">
+          <div class="form-check mb-3">
+            {{ form.transgenico }}
+            <label class="form-check-label" for="{{ form.transgenico.id_for_label }}">
+              {{ form.transgenico.label }}
+            </label>
+          </div>
+        </div>
       </div>
     </div>
   </div>

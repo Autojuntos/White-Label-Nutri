@@ -412,7 +412,38 @@ def test_tipo_fibra_opcional_quando_sem_fibra(logado, membro):
     assert resp.status_code == 302
     ing = Ingrediente.objects.get(nomeIng="Sal refinado")
     assert ing.tipo_fibra == "nao_informado"
+    
+def test_ingrediente_transgenico_padrao_falso_e_salvamento_true(logado, membro):
+    # Padrão sem marcar deve salvar como False
+    logado.post(
+        "/registrarIngrediente",
+        {
+            "autorIng": membro.pk,
+            "nomeIng": "Milho comum",
+            "origemDosDados": "TACO",
+            "qtdeDoIngrediente": 100,
+            "unidade": "g",
+            "fibras": 0,
+            "dataCriacao": "10/01/2025",
+        },
+    )
+    assert Ingrediente.objects.get(nomeIng="Milho comum").transgenico is False
 
+    # Marcado como transgênico deve salvar como True
+    logado.post(
+        "/registrarIngrediente",
+        {
+            "autorIng": membro.pk,
+            "nomeIng": "Milho transgênico",
+            "origemDosDados": "Marca Z",
+            "qtdeDoIngrediente": 100,
+            "unidade": "g",
+            "fibras": 0,
+            "transgenico": "on",
+            "dataCriacao": "10/01/2025",
+        },
+    )
+    assert Ingrediente.objects.get(nomeIng="Milho transgênico").transgenico is True
 
 def test_receita_escolhe_ingrediente_pelo_nome_com_marca(logado, ficha, ingrediente, membro):
     outra = Ingrediente.objects.create(

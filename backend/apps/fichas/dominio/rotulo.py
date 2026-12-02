@@ -6,7 +6,10 @@ ingredientes. O formato é regulado (RDC 429/2020 e IN 75/2020) e não é
 personalizável por instância — ver docs/REGRAS_DE_NEGOCIO.md. A montagem é
 conferida contra 1.557 rótulos reais em tests/unit/test_paridade_rotulo.py.
 """
+
+import math
 from dataclasses import dataclass
+
 
 from apps.fichas.dominio.nutrientes import ORDEM_ROTULO
 
@@ -179,3 +182,21 @@ def texto_alergicos(informacoes: str | None) -> str:
     while texto.startswith("ALÉRGICOS:") or texto.startswith("ALERGICOS:"):
         texto = texto[len("ALÉRGICOS:"):].strip()
     return f"ALÉRGICOS: {texto}" if texto else ""
+
+
+# Limite e base isolados em um único ponto para facilitar ajustes futuros pela NutriJR.
+LIMITE_TRANSGENICO = 0.01  # 1%
+BASE_TRANSGENICO = "pesoTotal"
+
+
+def exibir_simbolo_transgenico(
+    pesos_transgenicos: list[float], peso_total: float | None
+) -> bool:
+    """Retorna True se a soma dos ingredientes transgênicos passar de 1% do pesoTotal."""
+    if not peso_total or peso_total <= 0:
+        return False
+    soma = sum(peso or 0 for peso in pesos_transgenicos)
+    proporcao = soma / peso_total
+    return proporcao > LIMITE_TRANSGENICO and not math.isclose(
+        proporcao, LIMITE_TRANSGENICO, rel_tol=1e-9, abs_tol=1e-12
+    )

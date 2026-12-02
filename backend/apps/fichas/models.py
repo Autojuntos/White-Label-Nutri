@@ -49,9 +49,8 @@ class Ingrediente(models.Model):
   qtdeDoIngrediente = models.FloatField(default=100) # Quantidade desse ingrediente que contêm a quantidade de nutrientes descritas. Quando adicionado ingrediente pelo upload ele vale Default que é 100g, já que esse é o padrão da TACO.
   unidade = models.CharField(max_length=2, choices=UNIDADES, default=UNIDADE_G)  # Unidade em que o ingrediente foi cadastrado. A qtdeDoIngrediente continua sempre gravada em gramas
   densidade = models.FloatField(null=True, blank=True)  # Em g/mL. Obrigatória quando a unidade é mL (essa validação entra no formulário)
-  #novo campo
   tipo_fibra = models.CharField(max_length=20, choices=TIPOS_FIBRA, default=TIPO_FIBRA_NAO_INFORMADO, blank=True)
-
+  transgenico = models.BooleanField(default=False)
 
   # 1 Proteína
   proteinas = models.FloatField(null=True, blank=True, default=0)
