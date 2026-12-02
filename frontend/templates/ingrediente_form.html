@@ -40,6 +40,15 @@
         <div class="col-12 col-md-6">{% include "_campo.html" with campo=form.nomeIng %}</div>
         <div class="col-12 col-md-6">{% include "_campo.html" with campo=form.autorIng %}</div>
         <div class="col-12">{% include "_campo.html" with campo=form.composicao %}</div>
+        <div class="col-12">
+          <div class="form-check mb-3">
+            {{ form.possuiPadraoOficial }}
+            <label class="form-check-label" for="{{ form.possuiPadraoOficial.id_for_label }}">
+              {{ form.possuiPadraoOficial.label }}
+            </label>
+            <div class="form-text" id="{{ form.possuiPadraoOficial.id_for_label }}_helptext">{{ form.possuiPadraoOficial.help_text }}</div>
+          </div>
+        </div>
         <div class="col-12 col-md-4">{% include "_campo.html" with campo=form.origemDosDados %}</div>
         <div class="col-6 col-md-4">{% include "_campo.html" with campo=form.qtdeDoIngrediente %}</div>
         <div class="col-6 col-md-4">{% include "_campo.html" with campo=form.unidade %}</div>

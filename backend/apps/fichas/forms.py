@@ -145,7 +145,7 @@ class IngredienteForm(forms.ModelForm):
             "gordPoli", "gordMono", "colesterol", "acucaresadd", "omega6", "omega3",
             "vitaminaD", "vitaminaE", "vitaminaK", "biotina", "acidoFolico",
             "acidoPantotenico", "vitaminaB12", "cloreto", "cromo", "fluor", "iodo",
-            "molibdenio", "selenio", "colina",
+            "molibdenio", "selenio", "colina","possuiPadraoOficial",
         ]
         labels = {
             "autorIng": "Autor",
@@ -157,10 +157,16 @@ class IngredienteForm(forms.ModelForm):
             "numRef": "Nº de referência",
             "tipo_fibra": "Tipo de fibra",
             "transgenico": "Ingrediente transgênico",
+            "possuiPadraoOficial": "Possui padrão de regulamentação oficial",
         }
         help_texts = {
             "numRef": "Número do alimento na tabela de origem (ex.: TACO). Deixe 0 se não houver.",
             "densidade": "Quantos gramas pesa 1 mL do ingrediente (ex.: 1.2).",
+            "possuiPadraoOficial": (
+            "Para ingrediente composto. Vale para alimentos com Regulamento Técnico de "
+            "Identidade e Qualidade (RTIQ) ou Padrão de Identidade e Qualidade (PIQ) da "
+            "ANVISA e do MAPA, ou, na falta deles, o Codex Alimentarius. A declaração "
+            "segue a RDC 727/2022."),
         }
 
     def __init__(self, *args, **kwargs):

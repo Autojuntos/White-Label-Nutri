@@ -327,6 +327,8 @@ def ficha_x(request, pk):
             "nomeFantasia": item.nomeFantasia,
             "pesoLiquido": item.pesoLiquido,
             "composicao": item.ingrediente.composicao,
+            "possuiPadraoOficial": item.ingrediente.possuiPadraoOficial,
+            "ingredienteId": item.ingrediente_id,
         }
         for item in itens_receita
     ]
@@ -366,7 +368,7 @@ def ficha_x(request, pk):
                 ficha.pesoPorcao, ficha.pesoAnvisa
             ),
             "numPorcoes": rotulo.num_porcoes_exibicao(ficha.pesoPorcao, ficha.pesoAnvisa),
-            "ordemIngredientes": rotulo.ordenar_ingredientes(itens),
+            "ordemIngredientes": rotulo.ordenar_ingredientes(itens, getattr(ficha, rotulo.base_composicao_omissivel)),
             "lupa_img": LUPAS_BASE64.get(combinacao) if combinacao else None,
             "exibir_transgenico": exibir_transgenico,
             "conferencia": conferencia,
