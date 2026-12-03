@@ -157,13 +157,40 @@ def montar_linhas(
     return linhas
 
 
-def ordenar_ingredientes(itens: list[dict]) -> str:
+percentual_omissivel = 0.25
+base_composicao_omissivel = "pesoLiquidoPreparacao"
+
+
+def pode_omitir_composicao(
+    peso: float | None, peso_base: float | None, possui_padrao_oficial: bool
+) -> bool:
+    """True só para ingrediente com padrão oficial e abaixo do limite."""
+    if not possui_padrao_oficial or not peso_base or peso_base <= 0:
+        return False
+    proporcao = (peso or 0) / peso_base
+    return proporcao < percentual_omissivel and not math.isclose(
+        proporcao, percentual_omissivel, rel_tol=1e-9
+    )
+
+
+def ordenar_ingredientes(itens: list[dict], peso_base: float | None = None) -> str:
     """BR-014: nomes fantasia por peso líquido decrescente, com composição."""
+    pesos_por_ingrediente: dict = {}
+    for item in itens:
+        chave = item.get("ingredienteId")
+        if chave is not None:
+            peso = item.get("pesoLiquido") or 0
+            pesos_por_ingrediente[chave] = pesos_por_ingrediente.get(chave, 0) + peso
+
     ordenados = sorted(itens, key=lambda item: -(item.get("pesoLiquido") or 0))
     partes = []
     for item in ordenados:
         composicao = item.get("composicao")
-        if composicao:
+        if composicao and not pode_omitir_composicao(
+            pesos_por_ingrediente.get(item.get("ingredienteId"), item.get("pesoLiquido")),
+            peso_base,
+            item.get("possuiPadraoOficial", False),
+        ):
             partes.append(f"{item['nomeFantasia']} ({composicao})")
         else:
             partes.append(f"{item['nomeFantasia']}")
