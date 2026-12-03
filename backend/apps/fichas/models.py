@@ -51,6 +51,7 @@ class Ingrediente(models.Model):
   densidade = models.FloatField(null=True, blank=True)  # Em g/mL. Obrigatória quando a unidade é mL (essa validação entra no formulário)
   tipo_fibra = models.CharField(max_length=20, choices=TIPOS_FIBRA, default=TIPO_FIBRA_NAO_INFORMADO, blank=True)
   transgenico = models.BooleanField(default=False)
+  possuiPadraoOficial = models.BooleanField(default=False)
 
   # 1 Proteína
   proteinas = models.FloatField(null=True, blank=True, default=0)
