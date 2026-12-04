@@ -130,12 +130,15 @@
   {% endif %}
 
   {% if exibir_transgenico %}
-  <div class="text-start mb-4">
-    <img src="{% static 'img/transgenico_provisorio.svg' %}"
-         alt="Contém transgênico (símbolo provisório)"
-         style="width: 48px; height: auto;">
-  </div>
+<div class="text-start mb-4">
+  <img src="{% static 'img/transgenico_provisorio.svg' %}"
+       alt="Contém transgênico (símbolo provisório)"
+       style="width: 48px; height: auto; vertical-align: middle;">
+  {% if fichaAtual.textoTransgenico %}
+    <span class="rotulo-texto">{{ fichaAtual.textoTransgenico }}</span>
   {% endif %}
+</div>
+{% endif %}
 
   <h2 class="h6 text-secondary text-uppercase">Modelo de tabela linear</h2>
   <div class="table-responsive mb-4">
@@ -175,12 +178,15 @@
   {% endif %}
 
   {% if exibir_transgenico %}
-  <div class="text-start">
-    <img src="{% static 'img/transgenico_provisorio.svg' %}"
-         alt="Contém transgênico (símbolo provisório)"
-         style="width: 48px; height: auto;">
-  </div>
+<div class="text-start">
+  <img src="{% static 'img/transgenico_provisorio.svg' %}"
+       alt="Contém transgênico (símbolo provisório)"
+       style="width: 48px; height: auto; vertical-align: middle;">
+  {% if fichaAtual.textoTransgenico %}
+    <span class="rotulo-texto">{{ fichaAtual.textoTransgenico }}</span>
   {% endif %}
+</div>
+{% endif %}
 </div>
 </div>
 </div>

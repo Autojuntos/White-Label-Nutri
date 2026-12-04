@@ -21,6 +21,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+
 from apps.fichas import leitura_rotulo, servicos
 from apps.fichas.busca import contem_palavras
 from apps.fichas.dominio import rotulo
@@ -45,6 +46,7 @@ from apps.fichas.forms import (
     MudarSenhaForm,
     NutrienteForm,
     ReceitaForm,
+    FormFraseTransgenico,
 )
 from apps.fichas.models import (
     Chave,
@@ -236,13 +238,24 @@ def editar_item_receita(request, pk, id):
     )
 
 
+def _dados_transgenico(ficha):
+    """(exibir o símbolo?, nomes dos ingredientes transgênicos) da receita da ficha."""
+    itens = Ficha_Ingrediente.objects.filter(ficha=ficha).select_related("ingrediente")
+    transgenicos = [item for item in itens if item.ingrediente.transgenico]
+    exibir = rotulo.exibir_simbolo_transgenico(
+        [item.pesoLiquido for item in transgenicos], ficha.pesoTotal
+    )
+    return exibir, [item.ingrediente.nomeIng for item in transgenicos]
+
 @login_required
 def editar_ficha_tabela(request, pk):
     """Passo 3/3 — visibilidade dos nutrientes, extras e informações complementares."""
     ficha = get_object_or_404(Ficha, pk=pk)
     tabela = servicos.obter_tabela(ficha)
+    exibir_transgenico, nomes_transgenicos = _dados_transgenico(ficha)
     form_nutriente = NutrienteForm(request.POST or None)
     form_info = FormInformacoesComplementares(instance=tabela)
+    form_frase = FormFraseTransgenico(instance=ficha, exibir=exibir_transgenico)
 
     if request.method == "POST":
         if request.POST.get("acao") == "nutriente":
@@ -254,9 +267,20 @@ def editar_ficha_tabela(request, pk):
                 return redirect("editarFicha3", pk=pk)
         else:
             form_info = FormInformacoesComplementares(request.POST, instance=tabela)
-            if form_info.is_valid():
+            form_frase = FormFraseTransgenico(
+                request.POST, instance=ficha, exibir=exibir_transgenico
+            )
+            info_ok = form_info.is_valid()
+            frase_ok = form_frase.is_valid()  # valida os dois para mostrar todos os erros
+            if info_ok and frase_ok:
                 form_info.save()
+                form_frase.save()
                 return redirect("fichaX", pk=pk)
+
+    sugestoes_frase = {
+        tipo: rotulo.montar_frase_transgenico(tipo, ficha.nomeFicha, nomes_transgenicos)
+        for tipo, _ in rotulo.TIPOS_FRASE_TRANSGENICO
+    }
 
     return render(
         request,
@@ -268,6 +292,9 @@ def editar_ficha_tabela(request, pk):
             "nutrientesExtras": Nutriente.objects.filter(origemTabela=tabela),
             "formNutriente": form_nutriente,
             "formInfComplementares": form_info,
+            "formFraseTransgenico": form_frase,
+            "exibirTransgenico": exibir_transgenico,
+            "sugestoesFrase": sugestoes_frase,
             "passo": 3,
         },
     )

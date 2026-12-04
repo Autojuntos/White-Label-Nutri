@@ -1,5 +1,7 @@
 from django.db import models
 import datetime
+from apps.fichas.dominio.rotulo import TIPOS_FRASE_TRANSGENICO
+
 
 # Model dos membros da Nutri, usuários do sistema
 from django.contrib.auth.models import User
@@ -232,6 +234,10 @@ class Ficha(models.Model):
   pesoAnvisa = models.FloatField(null=True, blank=True, default=0)
   numPorcoes = models.IntegerField(null=True, blank=True, default=0)  # Deve arredondar sempre pra baixo. Já que é um Integer ele só pega a parte inteira automaticamente
   medCaseiraPorcao = models.CharField(max_length=120, blank=True, default="medida caseira")
+
+  # Frase do transgênico (Decreto 4.680/2003). Vazias se não houver transgênico acima de 1%
+  fraseTransgenico = models.CharField(max_length=20, choices=TIPOS_FRASE_TRANSGENICO, blank=True, default="")
+  textoTransgenico = models.CharField(max_length=500, blank=True, default="")
 
   # Visualização:
   def __str__(self):

@@ -227,3 +227,75 @@ def exibir_simbolo_transgenico(
     return proporcao > LIMITE_TRANSGENICO and not math.isclose(
         proporcao, LIMITE_TRANSGENICO, rel_tol=1e-9, abs_tol=1e-12
     )
+
+# --- Frase do transgênico (Decreto 4.680/2003, art. 2º, §1º) ---------
+# Único ponto do código onde as 3 frases são escritas. Para trocar o texto,
+# edite só este bloco. "{nome}" é preenchido pelo sistema.
+FRASE_PRODUTO = "produto"
+FRASE_INGREDIENTES = "ingredientes"
+FRASE_DERIVADO = "derivado"
+
+# (valor gravado na ficha, texto mostrado no seletor)
+TIPOS_FRASE_TRANSGENICO = [
+    (FRASE_PRODUTO, "(nome do produto) transgênico"),
+    (FRASE_INGREDIENTES, "contém (nome do ingrediente ou ingredientes) transgênico(s)"),
+    (FRASE_DERIVADO, "produto produzido a partir de (nome do produto) transgênico"),
+]
+
+_MODELO_PRODUTO = "{nome} transgênico"
+_MODELO_INGREDIENTE_UM = "contém {nome} transgênico"
+_MODELO_INGREDIENTES_VARIOS = "contém {nome} transgênicos"
+_MODELO_DERIVADO = "produto produzido a partir de {nome} transgênico"
+
+_TIPOS_VALIDOS = {valor for valor, _ in TIPOS_FRASE_TRANSGENICO}
+
+
+def _lista_em_portugues(nomes: list[str]) -> str:
+    """['A'] -> 'A'; ['A', 'B'] -> 'A e B'; ['A', 'B', 'C'] -> 'A, B e C'."""
+    if len(nomes) <= 1:
+        return "".join(nomes)
+    return ", ".join(nomes[:-1]) + " e " + nomes[-1]
+
+
+def montar_frase_transgenico(
+    tipo: str, nome_produto: str | None, nomes_ingredientes: list[str]
+) -> str:
+    """Texto sugerido para a frase do transgênico.
+
+    nome_produto: nome da ficha. nomes_ingredientes: nome (sem marca nem fonte)
+    dos ingredientes marcados como transgênicos. Devolve "" quando falta o dado
+    que a frase pede. A pessoa pode editar o texto depois.
+    """
+    if tipo not in _TIPOS_VALIDOS:
+        raise ValueError(f"Tipo de frase transgênica desconhecido: {tipo!r}")
+
+    if tipo in (FRASE_PRODUTO, FRASE_DERIVADO):
+        produto = (nome_produto or "").strip()
+        if not produto:
+            return ""
+        modelo = _MODELO_PRODUTO if tipo == FRASE_PRODUTO else _MODELO_DERIVADO
+        return modelo.format(nome=produto)
+
+    nomes = []
+    for nome in nomes_ingredientes or []:
+        nome = (nome or "").strip()
+        if nome and nome not in nomes:  # sem repetir, mantendo a ordem
+            nomes.append(nome)
+    if not nomes:
+        return ""
+    modelo = _MODELO_INGREDIENTE_UM if len(nomes) == 1 else _MODELO_INGREDIENTES_VARIOS
+    return modelo.format(nome=_lista_em_portugues(nomes))
+
+
+def frase_transgenico_a_gravar(
+    tipo: str | None, texto: str | None, exibir_simbolo: bool
+) -> tuple[str, str]:
+    """(tipo, texto) que vai para a ficha. Ficha sem transgênico acima de 1% não tem frase."""
+    if not exibir_simbolo:
+        return "", ""
+    texto = (texto or "").strip()
+    if not tipo or not texto:
+        return "", ""
+    if tipo not in _TIPOS_VALIDOS:
+        raise ValueError(f"Tipo de frase transgênica desconhecido: {tipo!r}")
+    return tipo, texto

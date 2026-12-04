@@ -6,6 +6,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.db.models.functions import Lower
 from apps.fichas.dominio.conversao import gramas_para_ml, ml_para_gramas
+from apps.fichas.dominio.rotulo import TIPOS_FRASE_TRANSGENICO, frase_transgenico_a_gravar
 
 from apps.fichas.models import (
     Chave,
@@ -122,6 +123,36 @@ class FormInformacoesComplementares(forms.ModelForm):
         labels = {"informacoesComplementares": "Informações complementares"}
         widgets = {"informacoesComplementares": forms.Textarea(attrs={"rows": 3})}
 
+class FormFraseTransgenico(forms.ModelForm):
+    """Frase que acompanha o símbolo "T" (Decreto 4.680/2003, art. 2º, §1º)."""
+
+    def __init__(self, *args, exibir=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.exibir = exibir  # True quando a soma dos transgênicos passa de 1%
+        self.fields["fraseTransgenico"].choices = (
+            [("", "Selecione a frase")] + list(TIPOS_FRASE_TRANSGENICO)
+        )
+        aplicar_classes_bootstrap(self)
+
+    class Meta:
+        model = Ficha
+        fields = ["fraseTransgenico", "textoTransgenico"]
+        labels = {
+            "fraseTransgenico": "Frase do transgênico",
+            "textoTransgenico": "Texto no rótulo",
+        }
+
+    def clean(self):
+        dados = super().clean()
+        tipo = dados.get("fraseTransgenico")
+        texto = (dados.get("textoTransgenico") or "").strip()
+        if self.exibir and tipo and not texto:
+            self.add_error("textoTransgenico", "Preencha o texto da frase.")
+            return dados
+        dados["fraseTransgenico"], dados["textoTransgenico"] = (
+            frase_transgenico_a_gravar(tipo, texto, self.exibir)
+        )
+        return dados
 
 class IngredienteForm(forms.ModelForm):
     dataCriacao = campo_data("Data de criação")
