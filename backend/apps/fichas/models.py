@@ -1,5 +1,7 @@
 from django.db import models
 import datetime
+from apps.fichas.dominio.rotulo import TIPOS_FRASE_TRANSGENICO
+
 
 # Model dos membros da Nutri, usuários do sistema
 from django.contrib.auth.models import User
@@ -15,9 +17,27 @@ class Membro(models.Model):
   # Visualização:
   def __str__(self):
     return self.nome
+  
+#Constantes TIPO_FIBRA
+TIPO_FIBRA_NAO_INFORMADO = "nao_informado"
+TIPO_FIBRA_SOLUVEL = "soluvel"
+TIPO_FIBRA_POLIDEXTROSE = "polidextrose"
+TIPO_FIBRA_INSOLUVEL = "insoluvel"
+
+TIPOS_FIBRA = [
+(TIPO_FIBRA_NAO_INFORMADO, "Não informado"),
+(TIPO_FIBRA_SOLUVEL, "Solúvel (2 kcal/g)"),
+(TIPO_FIBRA_POLIDEXTROSE, "Polidextrose (1 kcal/g)"),
+(TIPO_FIBRA_INSOLUVEL, "Insolúvel (0 kcal/g)"),
+]
 
 # Model dos ingredientes
 class Ingrediente(models.Model):
+   # Unidades em que o ingrediente pode ser cadastrado:
+  UNIDADE_G = "g"
+  UNIDADE_ML = "mL"
+  UNIDADES = [(UNIDADE_G, "g"), (UNIDADE_ML, "mL")]
+
   # Relacionamentos:
   autorIng = models.ForeignKey(Membro, on_delete=models.CASCADE)
 
@@ -29,6 +49,11 @@ class Ingrediente(models.Model):
   numRef = models.IntegerField(null=True, blank=True, default=0)  # Número de referência na tabela de origem, caso venha por exemplo da tabela IBGE. É opcional
   dataCriacao = models.DateField(null=False, blank=False, default=datetime.date.today)
   qtdeDoIngrediente = models.FloatField(default=100) # Quantidade desse ingrediente que contêm a quantidade de nutrientes descritas. Quando adicionado ingrediente pelo upload ele vale Default que é 100g, já que esse é o padrão da TACO.
+  unidade = models.CharField(max_length=2, choices=UNIDADES, default=UNIDADE_G)  # Unidade em que o ingrediente foi cadastrado. A qtdeDoIngrediente continua sempre gravada em gramas
+  densidade = models.FloatField(null=True, blank=True)  # Em g/mL. Obrigatória quando a unidade é mL (essa validação entra no formulário)
+  tipo_fibra = models.CharField(max_length=20, choices=TIPOS_FIBRA, default=TIPO_FIBRA_NAO_INFORMADO, blank=True)
+  transgenico = models.BooleanField(default=False)
+  possuiPadraoOficial = models.BooleanField(default=False)
 
   # 1 Proteína
   proteinas = models.FloatField(null=True, blank=True, default=0)
@@ -209,6 +234,10 @@ class Ficha(models.Model):
   pesoAnvisa = models.FloatField(null=True, blank=True, default=0)
   numPorcoes = models.IntegerField(null=True, blank=True, default=0)  # Deve arredondar sempre pra baixo. Já que é um Integer ele só pega a parte inteira automaticamente
   medCaseiraPorcao = models.CharField(max_length=120, blank=True, default="medida caseira")
+
+  # Frase do transgênico (Decreto 4.680/2003). Vazias se não houver transgênico acima de 1%
+  fraseTransgenico = models.CharField(max_length=20, choices=TIPOS_FRASE_TRANSGENICO, blank=True, default="")
+  textoTransgenico = models.CharField(max_length=500, blank=True, default="")
 
   # Visualização:
   def __str__(self):

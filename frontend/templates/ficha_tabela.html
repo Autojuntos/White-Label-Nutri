@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titulo %}Tabela nutricional: {{ fichaAtual.nomeFicha }} — {{ instancia_nome }}{% endblock %}
 {% block conteudo %}
 <header class="app-cabecalho">
@@ -112,6 +113,17 @@
           <p class="app-painel-nota">
             Aparece no rótulo como “ALÉRGICOS”. Ex.: CONTÉM GLÚTEN. PODE CONTER TRAÇOS DE SOJA.
           </p>
+          {% if exibirTransgenico %}
+          <fieldset class="mb-3">
+            <legend class="h6">Frase do transgênico</legend>
+            <p class="app-painel-nota">
+              Aparece no rótulo junto ao símbolo “T”. Escolha a frase e ajuste o texto, se precisar.
+            </p>
+            {% include "_campo.html" with campo=formFraseTransgenico.fraseTransgenico %}
+            {% include "_campo.html" with campo=formFraseTransgenico.textoTransgenico %}
+          </fieldset>
+          {{ sugestoesFrase|json_script:"sugestoes-frase-transgenico" }}
+          {% endif %}
           <div class="mt-auto app-form-acoes">
             <button class="btn btn-primario-instancia" type="submit">Salvar e ver rótulo</button>
             <a class="btn btn-outline-secondary" href="{% url 'editarFicha2' fichaAtual.pk %}">Voltar</a>
@@ -121,4 +133,7 @@
     </div>
   </div>
 </div>
+{% if exibirTransgenico %}
+<script src="{% static 'js/frase-transgenico.js' %}"></script>
+{% endif %}
 {% endblock %}

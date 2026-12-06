@@ -5,6 +5,8 @@ from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.db.models.functions import Lower
+from apps.fichas.dominio.conversao import gramas_para_ml, ml_para_gramas
+from apps.fichas.dominio.rotulo import TIPOS_FRASE_TRANSGENICO, frase_transgenico_a_gravar
 
 from apps.fichas.models import (
     Chave,
@@ -14,6 +16,7 @@ from apps.fichas.models import (
     Membro,
     Nutriente,
     Tabela,
+    TIPO_FIBRA_NAO_INFORMADO,
 )
 
 
@@ -120,6 +123,36 @@ class FormInformacoesComplementares(forms.ModelForm):
         labels = {"informacoesComplementares": "Informações complementares"}
         widgets = {"informacoesComplementares": forms.Textarea(attrs={"rows": 3})}
 
+class FormFraseTransgenico(forms.ModelForm):
+    """Frase que acompanha o símbolo "T" (Decreto 4.680/2003, art. 2º, §1º)."""
+
+    def __init__(self, *args, exibir=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.exibir = exibir  # True quando a soma dos transgênicos passa de 1%
+        self.fields["fraseTransgenico"].choices = (
+            [("", "Selecione a frase")] + list(TIPOS_FRASE_TRANSGENICO)
+        )
+        aplicar_classes_bootstrap(self)
+
+    class Meta:
+        model = Ficha
+        fields = ["fraseTransgenico", "textoTransgenico"]
+        labels = {
+            "fraseTransgenico": "Frase do transgênico",
+            "textoTransgenico": "Texto no rótulo",
+        }
+
+    def clean(self):
+        dados = super().clean()
+        tipo = dados.get("fraseTransgenico")
+        texto = (dados.get("textoTransgenico") or "").strip()
+        if self.exibir and tipo and not texto:
+            self.add_error("textoTransgenico", "Preencha o texto da frase.")
+            return dados
+        dados["fraseTransgenico"], dados["textoTransgenico"] = (
+            frase_transgenico_a_gravar(tipo, texto, self.exibir)
+        )
+        return dados
 
 class IngredienteForm(forms.ModelForm):
     dataCriacao = campo_data("Data de criação")
@@ -133,7 +166,8 @@ class IngredienteForm(forms.ModelForm):
         model = Ingrediente
         fields = [
             "autorIng", "nomeIng", "composicao", "origemDosDados", "qtdeDoIngrediente",
-            "dataCriacao", "numRef",
+            "unidade", "densidade",
+            "dataCriacao", "numRef", "tipo_fibra", "transgenico",
             "proteinas", "gordTotais", "acucaresTotais", "carboidratos", "fibras",
             "energiakcal", "energiaKJ", "calcio", "ferro", "magnesio", "fosforo",
             "potassio", "sodio", "zinco", "cobre", "manganes",
@@ -142,23 +176,78 @@ class IngredienteForm(forms.ModelForm):
             "gordPoli", "gordMono", "colesterol", "acucaresadd", "omega6", "omega3",
             "vitaminaD", "vitaminaE", "vitaminaK", "biotina", "acidoFolico",
             "acidoPantotenico", "vitaminaB12", "cloreto", "cromo", "fluor", "iodo",
-            "molibdenio", "selenio", "colina",
+            "molibdenio", "selenio", "colina","possuiPadraoOficial",
         ]
         labels = {
             "autorIng": "Autor",
             "nomeIng": "Ingrediente",
             "origemDosDados": "Fonte / Marca",
             "qtdeDoIngrediente": "Quantidade do ingrediente (g)",
+            "unidade": "Unidade",
+            "densidade": "Densidade (g/mL)",
             "numRef": "Nº de referência",
+            "tipo_fibra": "Tipo de fibra",
+            "transgenico": "Ingrediente transgênico",
+            "possuiPadraoOficial": "Possui padrão de regulamentação oficial",
         }
         help_texts = {
             "numRef": "Número do alimento na tabela de origem (ex.: TACO). Deixe 0 se não houver.",
+            "densidade": "Quantos gramas pesa 1 mL do ingrediente (ex.: 1.2).",
+            "possuiPadraoOficial": (
+            "Para ingrediente composto. Vale para alimentos com Regulamento Técnico de "
+            "Identidade e Qualidade (RTIQ) ou Padrão de Identidade e Qualidade (PIQ) da "
+            "ANVISA e do MAPA, ou, na falta deles, o Codex Alimentarius. A declaração "
+            "segue a RDC 727/2022."),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["autorIng"].queryset = Membro.objects.all().order_by(Lower("nome"))
+        # Ingrediente em mL: mostra a quantidade em mL (no banco ela fica em gramas).
+        instancia = self.instance
+        if instancia.pk and instancia.unidade == Ingrediente.UNIDADE_ML and instancia.densidade:
+            self.initial["qtdeDoIngrediente"] = round(
+                gramas_para_ml(instancia.qtdeDoIngrediente, instancia.densidade), 6
+            )
+        if not self.instance.pk:
+            self.initial["tipo_fibra"] = ""
         aplicar_classes_bootstrap(self)
+
+    def clean(self):
+        dados = super().clean()
+
+        if dados.get("unidade") == Ingrediente.UNIDADE_ML:
+            densidade = dados.get("densidade")
+            if densidade is None or densidade <= 0:
+                if "densidade" not in self.errors:
+                    self.add_error(
+                        "densidade",
+                        "Informe a densidade (maior que zero) para ingredientes em mL.",
+                    )
+            elif dados.get("qtdeDoIngrediente") is not None:
+                # O sistema sempre grava em gramas. Se a densidade mudou, os gramas
+                # são refeitos aqui com a densidade nova.
+                dados["qtdeDoIngrediente"] = round(
+                    ml_para_gramas(dados["qtdeDoIngrediente"], densidade), 6
+                )
+        else:
+            dados["densidade"] = None  # em gramas, a densidade não se aplica
+
+        fibras = dados.get("fibras") or 0
+        tipo_fibra = dados.get("tipo_fibra")
+        # Se não escolheu nada e fibras é zero, salva como "não informado":
+        if not tipo_fibra:
+            dados["tipo_fibra"] = TIPO_FIBRA_NAO_INFORMADO
+            self.cleaned_data["tipo_fibra"] = TIPO_FIBRA_NAO_INFORMADO
+        # Requisito 3: Obrigatório ao cadastrar um ingrediente novo com fibra > 0
+        if not self.instance.pk and fibras > 0:
+            if not tipo_fibra or tipo_fibra == TIPO_FIBRA_NAO_INFORMADO:
+                self.add_error(
+                    "tipo_fibra",
+                    "O tipo de fibra é obrigatório para ingredientes novos com fibras acima de zero.",
+                )
+        return dados   
+
 
 
 class IngredienteFiltroForm(forms.Form):

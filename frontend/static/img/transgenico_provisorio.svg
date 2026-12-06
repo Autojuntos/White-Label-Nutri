@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 90" width="48" height="44" role="img" aria-label="T">
+  <polygon points="50,4 96,86 4,86" fill="#FFD600" stroke="#000000" stroke-width="6" stroke-linejoin="round"/>
+  <text x="50" y="72" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="44" fill="#000000">T</text>
+</svg>

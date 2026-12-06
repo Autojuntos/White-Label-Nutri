@@ -320,6 +320,7 @@ def test_ingrediente_normaliza_para_100g(logado, membro):
         "composicao": "",
         "origemDosDados": "Marca X",
         "qtdeDoIngrediente": 50,
+        "unidade": "g",
         "numRef": 0,
         "dataCriacao": "10/01/2025",
         "proteinas": 5,
@@ -336,7 +337,7 @@ def test_nome_e_marca_duplicados_sao_recusados(logado, membro, ingrediente):
     resp = logado.post(
         "/registrarIngrediente",
         {"autorIng": membro.pk, "nomeIng": "Farinha de trigo", "composicao": "",
-         "origemDosDados": "TACO", "qtdeDoIngrediente": 100, "numRef": 0,
+         "origemDosDados": "TACO", "qtdeDoIngrediente": 100, "unidade": "g", "numRef": 0,
          "dataCriacao": "10/01/2025"},
         follow=True,
     )
@@ -348,7 +349,7 @@ def test_mesmo_nome_com_outra_marca_e_aceito(logado, membro, ingrediente):
     logado.post(
         "/registrarIngrediente",
         {"autorIng": membro.pk, "nomeIng": "Farinha de trigo", "composicao": "",
-         "origemDosDados": "Tio Chico", "qtdeDoIngrediente": 100, "numRef": 0,
+         "origemDosDados": "Tio Chico", "qtdeDoIngrediente": 100, "unidade": "g", "numRef": 0,
          "dataCriacao": "10/01/2025"},
     )
     assert Ingrediente.objects.filter(nomeIng="Farinha de trigo").count() == 2
@@ -356,6 +357,93 @@ def test_mesmo_nome_com_outra_marca_e_aceito(logado, membro, ingrediente):
         "Farinha de trigo (Tio Chico)"
     )
 
+
+def test_tipo_fibra_obrigatorio_quando_tem_fibra(logado, membro):
+    resp = logado.post(
+        "/registrarIngrediente",
+        {
+            "autorIng": membro.pk,
+            "nomeIng": "Farelo de Aveia",
+            "origemDosDados": "Marca X",
+            "qtdeDoIngrediente": 100,
+            "fibras": 10,
+            "tipo_fibra": "nao_informado",
+            "dataCriacao": "10/01/2025",
+        },
+    )
+    assert resp.status_code == 200
+    assert "tipo de fibra é obrigatório" in resp.content.decode()
+    assert not Ingrediente.objects.filter(nomeIng="Farelo de Aveia").exists()
+
+
+def test_tipo_fibra_valido_e_salvo(logado, membro):
+    resp = logado.post(
+        "/registrarIngrediente",
+        {
+            "autorIng": membro.pk,
+            "nomeIng": "Farelo de Aveia",
+            "origemDosDados": "Marca X",
+            "qtdeDoIngrediente": 100,
+            "unidade": "g",
+            "fibras": 10,
+            "tipo_fibra": "soluvel",
+            "dataCriacao": "10/01/2025",
+        },
+    )
+    assert resp.status_code == 302
+    ing = Ingrediente.objects.get(nomeIng="Farelo de Aveia")
+    assert ing.tipo_fibra == "soluvel"
+
+
+def test_tipo_fibra_opcional_quando_sem_fibra(logado, membro):
+    resp = logado.post(
+        "/registrarIngrediente",
+        {
+            "autorIng": membro.pk,
+            "nomeIng": "Sal refinado",
+            "origemDosDados": "Marca Y",
+            "qtdeDoIngrediente": 100,
+            "unidade": "g",
+            "fibras": 0,
+            "tipo_fibra": "",
+            "dataCriacao": "10/01/2025",
+        },
+    )
+    assert resp.status_code == 302
+    ing = Ingrediente.objects.get(nomeIng="Sal refinado")
+    assert ing.tipo_fibra == "nao_informado"
+    
+def test_ingrediente_transgenico_padrao_falso_e_salvamento_true(logado, membro):
+    # Padrão sem marcar deve salvar como False
+    logado.post(
+        "/registrarIngrediente",
+        {
+            "autorIng": membro.pk,
+            "nomeIng": "Milho comum",
+            "origemDosDados": "TACO",
+            "qtdeDoIngrediente": 100,
+            "unidade": "g",
+            "fibras": 0,
+            "dataCriacao": "10/01/2025",
+        },
+    )
+    assert Ingrediente.objects.get(nomeIng="Milho comum").transgenico is False
+
+    # Marcado como transgênico deve salvar como True
+    logado.post(
+        "/registrarIngrediente",
+        {
+            "autorIng": membro.pk,
+            "nomeIng": "Milho transgênico",
+            "origemDosDados": "Marca Z",
+            "qtdeDoIngrediente": 100,
+            "unidade": "g",
+            "fibras": 0,
+            "transgenico": "on",
+            "dataCriacao": "10/01/2025",
+        },
+    )
+    assert Ingrediente.objects.get(nomeIng="Milho transgênico").transgenico is True
 
 def test_receita_escolhe_ingrediente_pelo_nome_com_marca(logado, ficha, ingrediente, membro):
     outra = Ingrediente.objects.create(
@@ -640,6 +728,7 @@ def test_ler_rotulo_devolve_campos_para_o_formulario(logado, settings, monkeypat
     assert campos["proteinas"] == 10
     assert campos["origemDosDados"] == "Mãe Terra"
     assert not Ingrediente.objects.exists()  # só pré-preenche, não salva
+    assert "tipo_fibra" not in campos  # a leitura por foto não preenche o tipo de fibra
 
 
 def test_ler_rotulo_sem_chave_responde_503(logado, settings):
@@ -681,7 +770,7 @@ def test_adicionado_manualmente_saiu_da_tela_sem_perder_o_valor(logado, membro, 
     logado.post(
         f"/editarIngrediente/{ingrediente.pk}",
         {"autorIng": membro.pk, "nomeIng": "Farinha de trigo", "composicao": "",
-         "origemDosDados": "TACO", "qtdeDoIngrediente": 100, "numRef": 7,
+         "origemDosDados": "TACO", "qtdeDoIngrediente": 100, "unidade": "g", "numRef": 7,
          "dataCriacao": "2024-01-10"},
     )
     ingrediente.refresh_from_db()
