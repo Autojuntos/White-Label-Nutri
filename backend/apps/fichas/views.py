@@ -47,12 +47,14 @@ from apps.fichas.forms import (
     NutrienteForm,
     ReceitaForm,
     FormFraseTransgenico,
+    DensidadeForm,
 )
 from apps.fichas.models import (
     Chave,
     Ficha,
     Ficha_Ingrediente,
     Ingrediente,
+    Densidade,
     Membro,
     Nutriente,
 )
@@ -647,6 +649,7 @@ def registrar_ingrediente(request):
         {
             "form": form,
             "camposNutrientes": _campos_nutrientes(form),
+            "densidades": Densidade.objects.order_by(Lower("nome")),
             "leituraRotulo": leitura_rotulo.leitura_habilitada(),
         },
     )
@@ -672,6 +675,7 @@ def editar_ingrediente(request, pk):
         {
             "form": form,
             "ingrediente": ingrediente,
+            "densidades": Densidade.objects.order_by(Lower("nome")),
             "camposNutrientes": _campos_nutrientes(form),
         },
     )
@@ -710,6 +714,69 @@ def deletar_ingrediente(request, pk):
     else:
         messages.success(request, f'Ingrediente "{nome}" excluído.')
     return redirect("listaIngredientes")
+
+
+# ------------------------------------------------------------------ densidades
+
+
+def _avisar_nome_repetido(request, densidade):
+    """Nome repetido avisa, mas não bloqueia (regra provisória até a NutriJR responder)."""
+    repetida = (
+        Densidade.objects.filter(nome__iexact=densidade.nome)
+        .exclude(pk=densidade.pk)
+        .exists()
+    )
+    if repetida:
+        messages.warning(
+            request,
+            f'Já existe outra densidade chamada "{densidade.nome}". '
+            "Ela foi salva mesmo assim; confira se não está duplicada.",
+        )
+
+
+@login_required
+def lista_densidades(request):
+    densidades = Densidade.objects.order_by(Lower("nome"))
+    pagina, filtros = _paginar(request, densidades)
+    return render(
+        request,
+        "densidades_registradas.html",
+        {"densidades": pagina, "pagina": pagina, "filtrosQuery": filtros},
+    )
+
+
+@login_required
+def registrar_densidade(request):
+    form = DensidadeForm(request.POST or None)
+    if form.is_valid():
+        densidade = form.save()
+        messages.success(request, f'Densidade "{densidade.nome}" cadastrada.')
+        _avisar_nome_repetido(request, densidade)
+        return redirect("listaDensidades")
+    return render(request, "densidade_form.html", {"form": form})
+
+
+@login_required
+def editar_densidade(request, pk):
+    densidade = get_object_or_404(Densidade, pk=pk)
+    form = DensidadeForm(request.POST or None, instance=densidade)
+    if request.method == "POST" and form.is_valid():
+        densidade = form.save()
+        messages.success(request, "Densidade atualizada. Ingredientes já cadastrados não mudam.")
+        _avisar_nome_repetido(request, densidade)
+        return redirect("listaDensidades")
+    return render(request, "densidade_form.html", {"form": form, "densidade": densidade})
+
+
+@login_required
+@require_POST
+def deletar_densidade(request, pk):
+    densidade = get_object_or_404(Densidade, pk=pk)
+    nome = densidade.nome
+    densidade.delete()  # o ingrediente guarda só o valor: nada nele muda
+    messages.success(request, f'Densidade "{nome}" apagada da lista.')
+    return redirect("listaDensidades")
+
 
 
 # Mapeamento fixo das colunas do TXT da TACO (BR-023)

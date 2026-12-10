@@ -13,6 +13,7 @@ from apps.fichas.models import (
     Ficha,
     Ficha_Ingrediente,
     Ingrediente,
+    Densidade,
     Membro,
     Nutriente,
     Tabela,
@@ -248,6 +249,28 @@ class IngredienteForm(forms.ModelForm):
                 )
         return dados   
 
+
+
+class DensidadeForm(forms.ModelForm):
+    """Densidade da lista de apoio (sempre em g/mL)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        aplicar_classes_bootstrap(self)
+
+    class Meta:
+        model = Densidade
+        fields = ["nome", "valor"]
+        labels = {"nome": "Nome", "valor": "Densidade (g/mL)"}
+        help_texts = {
+            "valor": "Sempre em g/mL (gramas por mililitro). Deve ser maior que zero.",
+        }
+
+    def clean_valor(self):
+        valor = self.cleaned_data["valor"]
+        if valor is None or valor <= 0:
+            raise forms.ValidationError("A densidade deve ser maior que zero.")
+        return valor
 
 
 class IngredienteFiltroForm(forms.Form):
