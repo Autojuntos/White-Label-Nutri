@@ -216,6 +216,18 @@ class Ingrediente(models.Model):
         return escolhido
     return qs.filter(nomeIng=nome).first()
 
+
+# Lista de apoio com densidades (g/mL) para escolher ao cadastrar ingredientes em mL.
+# O valor escolhido é copiado para o ingrediente, que guarda só o número: apagar
+# uma densidade daqui não altera ingredientes já cadastrados.
+class Densidade(models.Model):
+  nome = models.CharField(max_length=120)
+  valor = models.FloatField()  # g/mL; deve ser maior que zero (validado no formulário)
+
+  def __str__(self):
+    return f"{self.nome} ({self.valor} g/mL)"
+
+
 # Model das fichas
 class Ficha(models.Model):
   # Relacionamentos:
