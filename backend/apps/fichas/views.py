@@ -26,6 +26,7 @@ from apps.fichas import leitura_rotulo, servicos
 from apps.fichas.busca import contem_palavras
 from apps.fichas.dominio import rotulo
 from apps.fichas.dominio.lupas_img import LUPAS_BASE64
+from apps.fichas.dominio.transgenico_img import TRANSGENICO_BASE64
 from apps.fichas.dominio.nutrientes import (
     GRUPOS_CADASTRO,
     NUTRIENTES,
@@ -398,6 +399,8 @@ def ficha_x(request, pk):
             "ordemIngredientes": rotulo.ordenar_ingredientes(itens, getattr(ficha, rotulo.base_composicao_omissivel)),
             "lupa_img": LUPAS_BASE64.get(combinacao) if combinacao else None,
             "exibir_transgenico": exibir_transgenico,
+            "transgenico_img_colorido": TRANSGENICO_BASE64["colorido"] if exibir_transgenico else None,
+            "transgenico_img_pb": TRANSGENICO_BASE64["pb"] if exibir_transgenico else None,
             "conferencia": conferencia,
         },
     )

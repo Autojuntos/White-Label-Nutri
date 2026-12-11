@@ -5,21 +5,28 @@
   "use strict";
 
   const LARGURA_LUPA = 140; // px — tamanho esperado da lupa no documento final
+  const LARGURA_TRANSGENICO = 48; // px — acima do mínimo legal de 5 mm (Portaria 2.658/2003)
 
   function ajustarLupas(raiz) {
     const originais = [];
-    raiz.querySelectorAll(".imagem-lupa-copia").forEach(function (img) {
-      const larguraNatural = img.naturalWidth || img.width;
-      const alturaNatural = img.naturalHeight || img.height;
-      const estilo = img.getAttribute("style") || "";
-      let altura = alturaNatural;
-      if (larguraNatural > 0) {
-        altura = Math.round(LARGURA_LUPA * (alturaNatural / larguraNatural));
-      }
-      img.setAttribute("width", LARGURA_LUPA);
-      img.setAttribute("height", altura);
-      img.style.cssText = estilo + "; width: " + LARGURA_LUPA + "px; height: " + altura + "px;";
-      originais.push({ img: img, estilo: estilo });
+    const alvos = [
+      { seletor: ".imagem-lupa-copia", largura: LARGURA_LUPA },
+      { seletor: ".imagem-transgenico-copia", largura: LARGURA_TRANSGENICO },
+    ];
+    alvos.forEach(function (alvo) {
+      raiz.querySelectorAll(alvo.seletor).forEach(function (img) {
+        const larguraNatural = img.naturalWidth || img.width;
+        const alturaNatural = img.naturalHeight || img.height;
+        const estilo = img.getAttribute("style") || "";
+        let altura = alturaNatural;
+        if (larguraNatural > 0) {
+          altura = Math.round(alvo.largura * (alturaNatural / larguraNatural));
+        }
+        img.setAttribute("width", alvo.largura);
+        img.setAttribute("height", altura);
+        img.style.cssText = estilo + "; width: " + alvo.largura + "px; height: " + altura + "px;";
+        originais.push({ img: img, estilo: estilo });
+      });
     });
     return function reverter() {
       originais.forEach(function (item) {
@@ -111,6 +118,16 @@
     const botao = document.querySelector("[data-rotulo-copiar]");
     const conteudo = document.getElementById("conteudo-para-copiar");
     if (!botao || !conteudo) return;
+
+    const seletorTransgenico = document.getElementById("seletorTransgenico");
+    if (seletorTransgenico) {
+      seletorTransgenico.addEventListener("change", function () {
+        const chave = seletorTransgenico.value === "pb" ? "srcPb" : "srcColorido";
+        document.querySelectorAll(".imagem-transgenico-copia").forEach(function (img) {
+          if (img.dataset[chave]) img.src = img.dataset[chave];
+        });
+      });
+    }
 
     botao.addEventListener("click", async function () {
       const reverter = ajustarLupas(conteudo);
