@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titulo %}Densidades — {{ instancia_nome }}{% endblock %}
+{% block conteudo %}
+<header class="app-cabecalho">
+  <div>
+    <h1 class="app-titulo">Densidades</h1>
+    <p class="app-subtitulo">
+      Lista de apoio para escolher a densidade (em g/mL) ao cadastrar ingredientes em mL.
+      Qualquer pessoa pode cadastrar, editar e apagar.
+    </p>
+  </div>
+  <div class="app-acoes">
+    <a class="btn btn-primario-instancia" href="{% url 'registrarDensidade' %}">Nova densidade</a>
+  </div>
+</header>
+
+<div class="table-responsive app-painel">
+  <table class="table table-hover align-middle">
+    <caption class="visually-hidden">Densidades cadastradas</caption>
+    <thead>
+      <tr>
+        <th scope="col">Nome</th>
+        <th scope="col" class="text-end">Densidade (g/mL)</th>
+        <th scope="col" class="text-end"><span class="visually-hidden">Ações</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for densidade in densidades %}
+      <tr>
+        <td class="fw-medium">{{ densidade.nome }}</td>
+        <td class="text-end">{{ densidade.valor|floatformat:"-3" }}</td>
+        <td class="text-end">
+          <div class="app-acoes-linha">
+            <a class="btn btn-sm btn-outline-secondary"
+               href="{% url 'editarDensidade' densidade.pk %}">Editar</a>
+            <form method="post" action="{% url 'deletarDensidade' densidade.pk %}"
+                  onsubmit="return confirm('Apagar “{{ densidade.nome|escapejs }}” da lista? Os ingredientes já cadastrados não mudam.');">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger" type="submit">Apagar</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="3" class="app-vazio">Nenhuma densidade cadastrada.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<p class="app-painel-nota mt-3">
+  Valores de referência:
+  <a href="https://openknowledge.fao.org/items/256c4538-66c3-4143-a937-da3cf6a74318"
+     target="_blank" rel="noopener">FAO/INFOODS Density Database v2.0</a>.
+  A lista da FAO não vem pronta no sistema: consulte a fonte e cadastre aqui os valores que for usar.
+  Itens da FAO com faixa de valores ou só com gravidade específica não dão um valor único.
+</p>
+
+<div class="app-paginacao">{% include "_paginacao.html" %}</div>
+{% endblock %}

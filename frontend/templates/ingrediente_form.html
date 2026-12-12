@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
+{% load l10n %}
 {% block titulo %}{% if ingrediente %}Editar{% else %}Novo{% endif %} ingrediente — {{ instancia_nome }}{% endblock %}
 {% block conteudo %}
 <header class="app-cabecalho">
@@ -52,7 +53,23 @@
         <div class="col-12 col-md-4">{% include "_campo.html" with campo=form.origemDosDados %}</div>
         <div class="col-6 col-md-4">{% include "_campo.html" with campo=form.qtdeDoIngrediente %}</div>
         <div class="col-6 col-md-4">{% include "_campo.html" with campo=form.unidade %}</div>
-        <div class="col-12 col-md-4" data-campo-densidade>{% include "_campo.html" with campo=form.densidade %}</div>
+        <div class="col-12 col-md-4" data-campo-densidade>
+          <div class="mb-3">
+            <label class="form-label" for="escolherDensidade">Escolher da lista</label>
+            <select class="form-select" id="escolherDensidade" data-lista-densidades>
+              <option value="">Digitar o valor abaixo</option>
+              {% for d in densidades %}
+              <option value="{{ d.valor|unlocalize }}">{{ d.nome }} — {{ d.valor }} g/mL</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">
+              <a href="{% url 'listaDensidades' %}" target="_blank" rel="noopener">Gerenciar a lista</a> ·
+              <a href="https://openknowledge.fao.org/items/256c4538-66c3-4143-a937-da3cf6a74318"
+                 target="_blank" rel="noopener">Fonte: FAO/INFOODS v2.0</a>
+            </div>
+          </div>
+          {% include "_campo.html" with campo=form.densidade %}
+        </div>
         <div class="col-6 col-md-4">{% include "_campo.html" with campo=form.dataCriacao %}</div>
         <div class="col-6 col-md-4">{% include "_campo.html" with campo=form.numRef %}</div>
         <div class="col-12 col-md-4">{% include "_campo.html" with campo=form.tipo_fibra %}</div>
@@ -98,5 +115,6 @@
   </div>
 </form>
 <script src="{% static 'js/unidade-ingrediente.js' %}"></script>
+<script src="{% static 'js/lista-densidades.js' %}"></script>
 {% if leituraRotulo %}<script src="{% static 'js/leitura-rotulo.js' %}"></script>{% endif %}
 {% endblock %}

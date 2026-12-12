@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}{% if densidade %}Editar{% else %}Nova{% endif %} densidade — {{ instancia_nome }}{% endblock %}
+{% block conteudo %}
+<header class="app-cabecalho">
+  <div>
+    <h1 class="app-titulo">{% if densidade %}Editar densidade{% else %}Nova densidade{% endif %}</h1>
+    <p class="app-subtitulo">
+      O valor é sempre em g/mL. Ao escolher esta densidade num ingrediente, o valor é copiado
+      para ele: mudar ou apagar aqui não altera ingredientes já cadastrados.
+    </p>
+  </div>
+</header>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="row">
+        <div class="col-12 col-md-8">{% include "_campo.html" with campo=form.nome %}</div>
+        <div class="col-12 col-md-4">{% include "_campo.html" with campo=form.valor %}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-form-acoes">
+    <button class="btn btn-primario-instancia" type="submit">Salvar densidade</button>
+    <a class="btn btn-outline-secondary" href="{% url 'listaDensidades' %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

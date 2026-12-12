@@ -58,6 +58,11 @@ urlpatterns = [
     path("deletarIngrediente/<int:pk>", views.deletar_ingrediente, name="deletarIngrediente"),
     path("lerRotuloIngrediente", views.ler_rotulo_ingrediente, name="lerRotuloIngrediente"),
     path("upload", views.upload, name="upload"),
+    # Densidades
+    path("listaDensidades", views.lista_densidades, name="listaDensidades"),
+    path("registrarDensidade", views.registrar_densidade, name="registrarDensidade"),
+    path("editarDensidade/<int:pk>", views.editar_densidade, name="editarDensidade"),
+    path("deletarDensidade/<int:pk>", views.deletar_densidade, name="deletarDensidade"),
     # Outros
     path("ajuda", views.ajuda, name="ajuda"),
 ]
