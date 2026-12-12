@@ -1,5 +1,8 @@
 """Testes unitários da regra de transgênicos no rótulo (> 1% do pesoTotal)."""
+import base64
+
 from apps.fichas.dominio.rotulo import exibir_simbolo_transgenico
+from apps.fichas.dominio.transgenico_img import TRANSGENICO_BASE64
 
 
 def test_transgenico_abaixo_de_1_por_cento():
@@ -24,3 +27,10 @@ def test_transgenico_soma_de_varios_ingredientes_passa_de_1_por_cento():
 def test_transgenico_peso_total_invalido_ou_zero():
     assert exibir_simbolo_transgenico([5.0], peso_total=0) is False
     assert exibir_simbolo_transgenico([5.0], peso_total=None) is False
+
+    
+def test_transgenico_base64_possui_versoes_validas():
+    assert set(TRANSGENICO_BASE64.keys()) == {"colorido", "pb"}
+    for versao in ("colorido", "pb"):
+        dados = base64.b64decode(TRANSGENICO_BASE64[versao])
+        assert dados.startswith(b"\x89PNG\r\n\x1a\n")

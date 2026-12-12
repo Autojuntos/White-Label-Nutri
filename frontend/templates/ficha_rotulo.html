@@ -30,6 +30,13 @@
         {% if fichaAtual.finalizada %}Reabrir ficha{% else %}Marcar como finalizada{% endif %}
       </button>
     </form>
+    {% if exibir_transgenico %}
+      <select id="seletorTransgenico" class="form-select form-select-sm w-auto"
+              aria-label="Versão do símbolo transgênico">
+        <option value="colorido" selected>Símbolo T: Colorido</option>
+        <option value="pb">Símbolo T: Preto e branco</option>
+      </select>
+    {% endif %}
     <button type="button" id="botaoCopiar" class="btn btn-primario-instancia"
             data-rotulo-copiar aria-live="polite">Copiar conteúdo</button>
   </div>
@@ -130,15 +137,18 @@
   {% endif %}
 
   {% if exibir_transgenico %}
-<div class="text-start mb-4">
-  <img src="{% static 'img/transgenico_provisorio.svg' %}"
-       alt="Contém transgênico (símbolo provisório)"
-       style="width: 48px; height: auto; vertical-align: middle;">
-  {% if fichaAtual.textoTransgenico %}
-    <span class="rotulo-texto">{{ fichaAtual.textoTransgenico }}</span>
+    <div class="text-start mb-4">
+      <img class="imagem-transgenico-copia"
+           style="width: 48px; height: auto; vertical-align: middle;"
+           src="data:image/png;base64,{{ transgenico_img_colorido }}"
+           data-src-colorido="data:image/png;base64,{{ transgenico_img_colorido }}"
+           data-src-pb="data:image/png;base64,{{ transgenico_img_pb }}"
+           alt="Contém transgênico">
+      {% if fichaAtual.textoTransgenico %}
+        <span class="rotulo-texto">{{ fichaAtual.textoTransgenico }}</span>
+      {% endif %}
+    </div>
   {% endif %}
-</div>
-{% endif %}
 
   <h2 class="h6 text-secondary text-uppercase">Modelo de tabela linear</h2>
   <div class="table-responsive mb-4">
@@ -178,15 +188,18 @@
   {% endif %}
 
   {% if exibir_transgenico %}
-<div class="text-start">
-  <img src="{% static 'img/transgenico_provisorio.svg' %}"
-       alt="Contém transgênico (símbolo provisório)"
-       style="width: 48px; height: auto; vertical-align: middle;">
-  {% if fichaAtual.textoTransgenico %}
-    <span class="rotulo-texto">{{ fichaAtual.textoTransgenico }}</span>
+    <div class="text-start">
+      <img class="imagem-transgenico-copia"
+           style="width: 48px; height: auto; vertical-align: middle;"
+           src="data:image/png;base64,{{ transgenico_img_colorido }}"
+           data-src-colorido="data:image/png;base64,{{ transgenico_img_colorido }}"
+           data-src-pb="data:image/png;base64,{{ transgenico_img_pb }}"
+           alt="Contém transgênico">
+      {% if fichaAtual.textoTransgenico %}
+        <span class="rotulo-texto">{{ fichaAtual.textoTransgenico }}</span>
+      {% endif %}
+    </div>
   {% endif %}
-</div>
-{% endif %}
 </div>
 </div>
 </div>

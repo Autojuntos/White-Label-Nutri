@@ -270,6 +270,28 @@ def test_rotulo_sem_pesos_nao_quebra(logado, membro):
     assert "0 porções" in resp.content.decode()
 
 
+def test_rotulo_embute_simbolo_transgenico_em_base64(logado, membro, ficha, ingrediente):
+    from apps.fichas.dominio.transgenico_img import TRANSGENICO_BASE64
+
+    ingrediente.transgenico = True
+    ingrediente.save()
+    # Ficha da fixture tem pesoTotal=200; 10 g corresponde a 5% (> 1%)
+    Ficha_Ingrediente.objects.create(
+        ficha=ficha,
+        ingrediente=ingrediente,
+        pesoBruto=10,
+        pesoLiquido=10,
+        nomeFantasia="Farinha",
+    )
+
+    corpo = logado.get(f"/fichaX/{ficha.pk}").content.decode()
+    assert corpo.count("imagem-transgenico-copia") == 2
+    assert f"data:image/png;base64,{TRANSGENICO_BASE64['colorido']}" in corpo
+    assert f"data:image/png;base64,{TRANSGENICO_BASE64['pb']}" in corpo
+    assert 'id="seletorTransgenico"' in corpo
+    assert "transgenico_provisorio.svg" not in corpo
+
+
 def test_rotulo_exibe_biotina_sem_quebrar(logado, ficha):
     """B2 corrigido: o original crashava ao exibir biotina."""
     tabela = Tabela.objects.get(pk=ficha.pk)
